@@ -1,0 +1,38 @@
+{
+  "name": "smart-bike-rental-ecoride",
+  "version": "1.0.0",
+  "description": "Software Engineering - GIU Cairo - Milestone 2",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/faridawaleed22/Smart-Bike-Rental-ECOride.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/faridawaleed22/Smart-Bike-Rental-ECOride/issues"
+  },
+  "homepage": "https://github.com/faridawaleed22/Smart-Bike-Rental-ECOride#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
