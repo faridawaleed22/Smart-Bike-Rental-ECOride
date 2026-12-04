@@ -6,6 +6,40 @@ function createHttpError(status, message) {
   return err;
 }
 
+const STATS_QUERY = `
+  WITH rental_agg AS (
+    SELECT
+      COUNT(*) FILTER (WHERE r.status IN ('active', 'completed')) AS total_rentals,
+      COUNT(*) FILTER (WHERE r.status = 'completed') AS completed_rentals,
+      COALESCE(SUM(r.usageduration) FILTER (WHERE r.status = 'completed'), 0) AS total_usage_minutes,
+      COALESCE(SUM(r.totalcost) FILTER (WHERE r.status = 'completed'), 0) AS rentals_cost
+    FROM rentals r
+    WHERE r.riderid = $1
+  ),
+  payment_agg AS (
+    SELECT
+      COALESCE(SUM(p.amount), 0) AS paid_amount
+    FROM payments p
+    JOIN rentals r ON r.rentalid = p.rentalid
+    WHERE r.riderid = $1
+      AND p.paymentstatus = 'Completed'
+  )
+  SELECT
+    ra.total_rentals::int AS "totalRentals",
+    ra.completed_rentals::int AS "completedRentals",
+    ra.total_usage_minutes::numeric AS "totalUsageMinutes",
+    CASE
+      WHEN pa.paid_amount > 0 THEN pa.paid_amount::numeric
+      ELSE ra.rentals_cost::numeric
+    END AS "totalSpent",
+    ROUND((ra.total_usage_minutes * 0.2)::numeric, 2) AS "km",
+    ROUND((ra.total_usage_minutes * 0.2 * 120)::numeric, 1) AS "co2Grams",
+    ROUND(((ra.total_usage_minutes * 0.2 * 120) / 1000)::numeric, 3) AS "co2Kg",
+    ROUND((ra.total_usage_minutes * 5.5)::numeric, 1) AS "kcal"
+  FROM rental_agg ra
+  CROSS JOIN payment_agg pa;
+`;
+
 async function getProfile({ id, role }) {
   if (role === 'admin') {
     const { rows } = await pool.query(
@@ -70,33 +104,36 @@ async function updateProfile({ id, role }, { fullName, phoneNumber }) {
   }
 }
 
-async function getMyStats({ id, role }) {
-  if (role !== 'rider') {
+async function getMyStats(userOrId) {
+  const isObject = typeof userOrId === 'object' && userOrId !== null;
+  const userId = isObject ? userOrId.id : userOrId;
+  const role = isObject ? userOrId.role : 'rider';
+
+  if (role && role !== 'rider') {
     return {
       totalRentals: 0,
       completedRentals: 0,
       totalUsageMinutes: 0,
       totalSpent: 0,
+      km: 0,
+      co2Grams: 0,
+      co2Kg: 0,
+        kcal: 0,
     };
   }
 
-  const { rows } = await pool.query(
-    `SELECT
-       COUNT(*)::int AS total_rentals,
-       COUNT(*) FILTER (WHERE status = 'completed')::int AS completed_rentals,
-       COALESCE(SUM(usageduration), 0)::int AS total_usage_minutes,
-       COALESCE(SUM(totalcost), 0)::float AS total_spent
-     FROM rentals
-     WHERE riderid = $1`,
-    [id]
-  );
+  const { rows } = await pool.query(STATS_QUERY, [userId]);
+  const row = rows[0] || {};
 
-  const s = rows[0];
   return {
-    totalRentals: s.total_rentals,
-    completedRentals: s.completed_rentals,
-    totalUsageMinutes: s.total_usage_minutes,
-    totalSpent: s.total_spent,
+    totalRentals: Number(row.totalRentals) || 0,
+    completedRentals: Number(row.completedRentals) || 0,
+    totalUsageMinutes: Number(row.totalUsageMinutes) || 0,
+    totalSpent: Number(row.totalSpent) || 0,
+    km: Number(row.km) || 0,
+    co2Grams: Number(row.co2Grams) || 0,
+    co2Kg: Number(row.co2Kg) || 0,
+    kcal: Number(row.kcal) || 0,
   };
 }
 
