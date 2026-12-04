@@ -1,7 +1,7 @@
 {
   "name": "smart-bike-rental-ecoride",
   "version": "1.0.0",
-  "description": "Software Engineering - GIU Cairo - Milestone 2",
+  "description": "Software Engineering - GIU Cairo - Milestone 3",
   "main": "index.js",
   "directories": {
     "doc": "docs"
