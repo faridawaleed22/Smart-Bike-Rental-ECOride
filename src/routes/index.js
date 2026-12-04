@@ -8,4 +8,5 @@ router.get("/health", (req, res) => {
   });
 });
 router.use("/stations", require("./stations"));
+router.use("/auth", require("./auth.routes"));
 module.exports = router;
