@@ -7,5 +7,5 @@ router.get("/health", (req, res) => {
     message: "API is working",
   });
 });
-
+router.use("/stations", require("./stations"));
 module.exports = router;
