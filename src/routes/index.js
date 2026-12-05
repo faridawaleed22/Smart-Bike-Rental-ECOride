@@ -29,6 +29,12 @@ router.use("/payments", paymentRoutes);
 // Stations, notifications and rentals
 router.use("/stations", require("./stations"));
 router.use("/notifications", require("./notifications.routes"));
+router.use("/bikes", require("./bikes.routes"));
+router.use('/rentals', require('./rentals.routes'));
+
+
+
+module.exports = router;
 router.use("/rentals", require("./rentals.routes"));
 
 module.exports = router;
