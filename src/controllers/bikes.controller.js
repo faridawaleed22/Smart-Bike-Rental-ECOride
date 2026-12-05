@@ -1,5 +1,10 @@
+
 const bikeService = require('../services/bikes.service');
 
+/**
+ * Unlock bike and start a rental.
+ * POST /api/bikes/:id/unlock
+ */
 async function unlockBike(req, res, next) {
   try {
     const bikeId = Number(req.params.id);
@@ -12,29 +17,64 @@ async function unlockBike(req, res, next) {
       qr_payload,
       pricing_id || 1
     );
+
     res.status(201).json(result);
   } catch (err) {
     next(err);
   }
 }
 
+/**
+ * Get current smart-lock status.
+ * GET /api/bikes/:id/lock-status
+ */
 async function getLockStatus(req, res, next) {
   try {
     const bikeId = Number(req.params.id);
     const result = await bikeService.getLockStatus(bikeId);
+
     res.status(200).json(result);
   } catch (err) {
     next(err);
   }
 }
 
+/**
+ * Update bike GPS location.
+ * POST /api/bikes/:id/location
+ */
 async function updateLocation(req, res, next) {
   try {
     const bikeId = Number(req.params.id);
     const { lat, lng } = req.body;
 
-    const result = await bikeService.updateBikeLocation(bikeId, { lat, lng });
+    const result = await bikeService.updateBikeLocation(
+      bikeId,
+      { lat, lng }
+    );
+
     res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Update bike status.
+ * PATCH /api/bikes/:id/status
+ */
+async function updateBikeStatus(req, res, next) {
+  try {
+    const bikeId = Number(req.params.id);
+    const { status } = req.body;
+
+    const result = await bikeService.updateBikeStatus(bikeId, status);
+
+    res.status(200).json({
+      success: true,
+      message: 'Bike status updated successfully',
+      data: result
+    });
   } catch (err) {
     next(err);
   }
@@ -43,5 +83,6 @@ async function updateLocation(req, res, next) {
 module.exports = {
   unlockBike,
   getLockStatus,
-  updateLocation
+  updateLocation,
+  updateBikeStatus
 };
