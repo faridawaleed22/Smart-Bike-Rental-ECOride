@@ -2,6 +2,24 @@
 const bikeService = require('../services/bikes.service');
 
 /**
+ * Create a bike and generate its QR code.
+ * POST /api/bikes
+ */
+async function createBike(req, res, next) {
+  try {
+    const result = await bikeService.createBike(req.body || {});
+
+    res.status(201).json({
+      success: true,
+      message: 'Bike created successfully',
+      data: result
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * Unlock bike and start a rental.
  * POST /api/bikes/:id/unlock
  */
@@ -81,6 +99,7 @@ async function updateBikeStatus(req, res, next) {
 }
 
 module.exports = {
+  createBike,
   unlockBike,
   getLockStatus,
   updateLocation,

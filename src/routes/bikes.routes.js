@@ -6,6 +6,14 @@ const bikeController = require('../controllers/bikes.controller');
 const { authenticate, authorize } = require('../middleware/auth');
 const deviceAuth = require('../middleware/deviceAuth');
 
+// Admin creates a bike.
+router.post(
+  '/',
+  authenticate,
+  authorize('admin'),
+  bikeController.createBike
+);
+
 // Rider unlocks a bike and starts a rental.
 router.post(
   '/:id/unlock',

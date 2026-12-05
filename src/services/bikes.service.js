@@ -1,5 +1,6 @@
 
 const pool = require('../config/db');
+const crypto = require('crypto');
 
 const validStatuses = [
   'available',
@@ -34,7 +35,46 @@ function validatePositiveId(value, fieldName) {
 }
 
 /**
- * 1. Unlock bike and start a new rental.
+ * Generate a unique QR payload and create a bike.
+ * POST /api/bikes
+ */
+async function createBike(data = {}) {
+  const companyId = validatePositiveId(
+    data.companyid ?? data.companyId,
+    'company ID'
+  );
+
+  // Retry in the extremely unlikely event of a QR collision.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const qrCode = `ECO-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+
+    try {
+      const { rows } = await pool.query(
+        `INSERT INTO bikes (companyid, qrcode, status, lock_state)
+         VALUES ($1, $2, 'available', 'LOCKED')
+         RETURNING bikeid, companyid, qrcode, status, lock_state`,
+        [companyId, qrCode]
+      );
+
+      return rows[0];
+    } catch (err) {
+      if (err.code === '23505' && attempt < 4) {
+        continue;
+      }
+
+      if (err.code === '23503') {
+        throw createHttpError(400, 'Company does not exist');
+      }
+
+      throw err;
+    }
+  }
+
+  throw createHttpError(500, 'Could not generate a unique bike QR code');
+}
+
+/**
+ * Unlock bike and start a new rental.
  * POST /api/bikes/:id/unlock
  */
 async function unlockBikeAndStartRental(
@@ -162,7 +202,7 @@ async function unlockBikeAndStartRental(
 }
 
 /**
- * 2. Check current lock state.
+ * Check current lock state.
  * GET /api/bikes/:id/lock-status
  */
 async function getLockStatus(bikeId) {
@@ -188,7 +228,7 @@ async function getLockStatus(bikeId) {
 }
 
 /**
- * 3. Update live GPS coordinates.
+ * Update live GPS coordinates.
  * POST /api/bikes/:id/location
  */
 async function updateBikeLocation(bikeId, { lat, lng } = {}) {
@@ -237,7 +277,7 @@ async function updateBikeLocation(bikeId, { lat, lng } = {}) {
 }
 
 /**
- * 4. Update bike status.
+ * Update bike status.
  * Accepts an optional PostgreSQL transaction client.
  * PATCH /api/bikes/:id/status
  */
@@ -278,7 +318,7 @@ async function updateBikeStatus(bikeId, status, db = pool) {
     if (hasActiveRental && status === 'available') {
       throw createHttpError(
         409,
-        'Cannot mark a bike as available while it has an active rental'
+        'Cannot make a bike available during an active rental'
       );
     }
 
@@ -289,11 +329,34 @@ async function updateBikeStatus(bikeId, status, db = pool) {
       );
     }
 
+    if (status === 'available') {
+      const issueResult = await client.query(
+        `SELECT EXISTS (
+           SELECT 1
+           FROM issues
+           WHERE bikeid = $1
+             AND (
+               LOWER(TRIM(issuetype)) LIKE '%damage%'
+               OR LOWER(TRIM(issuetype)) LIKE '%maintenance%'
+             )
+             AND status IN ('open', 'in_progress')
+         ) AS has_unresolved_safety_issues`,
+        [validBikeId]
+      );
+
+      if (issueResult.rows[0].has_unresolved_safety_issues) {
+        throw createHttpError(
+          409,
+          'Cannot make this bike available while unresolved Damage or Maintenance issues exist'
+        );
+      }
+    }
+
     const { rows } = await client.query(
       `UPDATE bikes
-       SET status = $1,
+       SET status = $1::VARCHAR(50),
            lock_state = CASE
-             WHEN $1 = 'rented' THEN lock_state
+             WHEN $1::VARCHAR(50) = 'rented' THEN lock_state
              ELSE 'LOCKED'
            END
        WHERE bikeid = $2
@@ -331,6 +394,7 @@ async function updateBikeStatus(bikeId, status, db = pool) {
 }
 
 module.exports = {
+  createBike,
   unlockBikeAndStartRental,
   getLockStatus,
   updateBikeLocation,
