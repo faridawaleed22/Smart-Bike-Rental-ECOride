@@ -17,7 +17,9 @@ router.get("/health", (req, res) => {
 
 router.use("/stations", require("./stations"));
 router.use("/notifications", require("./notifications.routes"));
+router.use("/bikes", require("./bikes.routes"));
 router.use('/rentals', require('./rentals.routes'));
+
 
 
 module.exports = router;

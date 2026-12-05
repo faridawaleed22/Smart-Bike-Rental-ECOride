@@ -1,0 +1,189 @@
+{
+  "info": {
+    "_postman_id": "7e65a7d6-028a-4b83-889c-07b1695e5a9c",
+    "name": "bikes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60743625",
+    "_collection_link": "https://go.postman.co/collection/60743625-7e65a7d6-028a-4b83-889c-07b1695e5a9c?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Lock Status",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-device-key",
+            "value": "eco-ride-device-key-2026"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:3000/api/bikes/1/lock-status",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "bikes",
+            "1",
+            "lock-status"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Lock Status Copy",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "",
+            "value": "eco-ride-device-key-2026"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:3000/api/bikes/1/lock-status",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "bikes",
+            "1",
+            "lock-status"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update Bike Location",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-device-key",
+            "value": "eco-ride-device-key-2026"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"lat\": 30.0262,\r\n    \"lng\": 31.7195\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/bikes/1/location",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "bikes",
+            "1",
+            "location"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Unlock Bike & Start Rental",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_1dsn}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"qr_payload\":\"ECO-001\" \r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/bikes/1/unlock",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "bikes",
+            "1",
+            "unlock"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Unlock Bike & Start Rental Copy",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_1dsn}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"qr_payload\":\"Wrong_QR\" \r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/bikes/1/unlock",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "bikes",
+            "1",
+            "unlock"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_1dsn",
+      "secret": true
+    }
+  ]
+}

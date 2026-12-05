@@ -272,3 +272,9 @@ ON notifications(riderID);
 
 CREATE INDEX idx_notifications_rental
 ON notifications(rentalID);
+
+ALTER TABLE bikes
+ADD COLUMN IF NOT EXISTS lock_state VARCHAR(20) DEFAULT 'LOCKED',
+ADD COLUMN IF NOT EXISTS lat NUMERIC,
+ADD COLUMN IF NOT EXISTS lng NUMERIC,
+ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ;
