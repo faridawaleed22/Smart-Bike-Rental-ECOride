@@ -1,5 +1,5 @@
 // Reports owns this adapter; all bike status writes stay in Khalid's service.
-function createHooks(getBikeService = () => require('./bike.service')) {
+function createHooks(getBikeService = () => require('./bikes.service')) {
   async function synchronize(client, { report }) {
     // The caller holds the bike row lock and owns the transaction.
     const safety = await client.query(
@@ -24,6 +24,9 @@ function createHooks(getBikeService = () => require('./bike.service')) {
     catch (cause) {
       if (cause.code !== 'MODULE_NOT_FOUND') throw cause;
       throw Object.assign(new Error('Khalid bike-service dependency is not installed'), { status: 503, cause });
+    }
+    if (typeof service.updateBikeStatus !== 'function') {
+      throw Object.assign(new Error('Bike-status integration requires Khalid clean commit 16799ff or a compatible later version'), { status: 503 });
     }
     await service.updateBikeStatus(report.bikeid, next, client);
   }
