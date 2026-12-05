@@ -4,9 +4,9 @@ INSERT INTO riders (FullName, email, password, phonenumber, VerificationStatus) 
 ('Omar Khaled',  'omar@example.com',  'hashed_pw_3', '01234567890', FALSE);
 
 INSERT INTO admins (fullName, email, password) VALUES
-('Ahmed Hassan', 'ahmed.hassan@example.com', 'admin123'),
-('Sara Mohamed', 'sara.mohamed@example.com', 'admin456'),
-('Omar Khaled', 'omar.khaled@example.com', 'admin789');
+('Ahmed Hassan', 'ahmed.hassan@example.com', '$2b$10$1DPKXFkpRyauyv98PqAPKuoyantcjKu2BFcLzqSQAX6DayOdxoeMG'),
+('Sara Mohamed', 'sara.mohamed@example.com', '$2b$10$1DPKXFkpRyauyv98PqAPKuoyantcjKu2BFcLzqSQAX6DayOdxoeMG'),
+('Omar Khaled', 'omar.khaled@example.com', '$2b$10$1DPKXFkpRyauyv98PqAPKuoyantcjKu2BFcLzqSQAX6DayOdxoeMG');
 
 INSERT INTO companies (companyName, companyEmail) VALUES
   ('ECOride Mobility', 'contact@ecoride.example'),
