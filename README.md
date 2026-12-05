@@ -46,3 +46,31 @@ Editable diagram: [erd.drawio](docs/erd.drawio)
 - DBMS: PostgreSQL <version>
 - Database name: smart_bike_rental
 - Scripts are in the `schema/` folder; run them in numeric order.
+
+## Milestone 3 backend
+
+### Local setup
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` to your local PostgreSQL connection string.
+2. Create a `smart_bike_rental` database, then run `schema/01_create_tables.sql`, `schema/02_seed_data.sql`, and `schema/03_milestone3_bike_fields.sql` in that order.
+3. Install dependencies and start the API:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+The API runs at `http://localhost:3000`. `.env` is intentionally ignored by Git.
+
+### Key endpoints
+
+| Area | Endpoints |
+| --- | --- |
+| Authentication | `POST /api/auth/register`, `POST /api/auth/login` |
+| Users | `GET/PATCH /api/users/me`, `GET /api/users/me/stats` |
+| Stations | `GET/POST /api/stations` |
+| Bikes | `GET/POST /api/bikes`, `PATCH /api/bikes/:id/status`, `POST /api/bikes/:id/unlock`, `GET /api/bikes/:id/lock-status`, `POST/GET /api/bikes/:id/location` |
+| Rentals | `POST /api/rentals/:id/end`, `GET /api/rentals/history` |
+| Reports/admin | `POST/GET /api/reports`, `GET /api/admin/stats` |
+
+Protected rider/admin endpoints require `Authorization: Bearer <token>`. Device endpoints require `x-device-key`.

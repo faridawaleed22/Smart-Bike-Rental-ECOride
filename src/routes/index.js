@@ -6,6 +6,7 @@ const router = express.Router();
 const authRoutes = require("./auth.routes");
 const userRoutes = require("./user.routes");
 const bikeListingRoutes = require("./bikeListing.routes");
+const bikeRoutes = require("./bike.routes");
 const pricingRoutes = require("./pricing.routes");
 const paymentRoutes = require("./payments.routes");
 
@@ -23,6 +24,7 @@ router.get("/health", (req, res) => {
 
 // Bike listing, pricing and payments
 router.use("/bikes", bikeListingRoutes);
+router.use("/bikes", bikeRoutes);
 router.use("/pricing-plans", pricingRoutes);
 router.use("/payments", paymentRoutes);
 
@@ -30,5 +32,7 @@ router.use("/payments", paymentRoutes);
 router.use("/stations", require("./stations"));
 router.use("/notifications", require("./notifications.routes"));
 router.use("/rentals", require("./rentals.routes"));
+router.use("/reports", require("./reports.routes"));
+router.use("/admin", require("./admin.routes"));
 
 module.exports = router;

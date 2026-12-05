@@ -1,0 +1,85 @@
+{
+  "info": {
+    "name": "ECOride Milestone 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "riderToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "deviceKey", "value": "" },
+    { "key": "bikeId", "value": "1" },
+    { "key": "qrPayload", "value": "ECO-001" },
+    { "key": "rentalId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Bikes",
+      "item": [
+        {
+          "name": "List bikes",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }], "url": "{{baseUrl}}/bikes" }
+        },
+        {
+          "name": "Create bike (admin)",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"companyId\": 1\n}" }, "url": "{{baseUrl}}/bikes" }
+        },
+        {
+          "name": "Update bike status (admin)",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"maintenance\"\n}" }, "url": "{{baseUrl}}/bikes/{{bikeId}}/status" }
+        },
+        {
+          "name": "Unlock and start rental",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"qrPayload\": \"{{qrPayload}}\"\n}" }, "url": "{{baseUrl}}/bikes/{{bikeId}}/unlock" }
+        },
+        {
+          "name": "Get lock status (device)",
+          "request": { "method": "GET", "header": [{ "key": "x-device-key", "value": "{{deviceKey}}" }], "url": "{{baseUrl}}/bikes/{{bikeId}}/lock-status" }
+        },
+        {
+          "name": "Report location (device)",
+          "request": { "method": "POST", "header": [{ "key": "x-device-key", "value": "{{deviceKey}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"lat\": 30.0444,\n  \"lng\": 31.2357\n}" }, "url": "{{baseUrl}}/bikes/{{bikeId}}/location" }
+        },
+        {
+          "name": "Get location",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }], "url": "{{baseUrl}}/bikes/{{bikeId}}/location" }
+        }
+      ]
+    },
+    {
+      "name": "Rentals",
+      "item": [
+        {
+          "name": "End rental",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"endStationID\": 2\n}" }, "url": "{{baseUrl}}/rentals/{{rentalId}}/end" }
+        },
+        {
+          "name": "Rental history",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }], "url": "{{baseUrl}}/rentals/history" }
+        }
+      ]
+    },
+    {
+      "name": "Reports and admin",
+      "item": [
+        {
+          "name": "Report damaged bike",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"bikeId\": 1,\n  \"description\": \"Brake needs inspection\"\n}" }, "url": "{{baseUrl}}/reports" }
+        },
+        {
+          "name": "List reports (admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/reports" }
+        },
+        {
+          "name": "Fleet stats (admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/admin/stats" }
+        }
+      ]
+    }
+  ]
+}

@@ -45,6 +45,11 @@ CREATE TABLE bikes (
     QRCODE VARCHAR(50) NOT NULL UNIQUE,
    Status VARCHAR(50) NOT NULL
     CHECK (Status IN ('available', 'rented', 'maintenance', 'out_of_service')),
+    lock_state VARCHAR(10) NOT NULL DEFAULT 'LOCKED'
+        CHECK (lock_state IN ('LOCKED', 'UNLOCKED')),
+    lat NUMERIC(9,6),
+    lng NUMERIC(9,6),
+    location_updated_at TIMESTAMP,
     CONSTRAINT fk_bikes_company
         FOREIGN KEY (companyID) REFERENCES companies(companyID)
 	ON DELETE RESTRICT
