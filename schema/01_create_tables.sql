@@ -278,3 +278,7 @@ ADD COLUMN IF NOT EXISTS lock_state VARCHAR(20) DEFAULT 'LOCKED',
 ADD COLUMN IF NOT EXISTS lat NUMERIC,
 ADD COLUMN IF NOT EXISTS lng NUMERIC,
 ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ;
+-- Prevent duplicate completed or pending payments
+CREATE UNIQUE INDEX idx_payments_unique_active
+ON payments(rentalID)
+WHERE paymentStatus IN ('Completed', 'Pending');
