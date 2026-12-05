@@ -13,7 +13,11 @@ router.get("/health", (req, res) => {
     message: "API is working",
   });
 });
+
+
 router.use("/stations", require("./stations"));
-router.use("/auth", require("./auth.routes"));
+router.use("/notifications", require("./notifications.routes"));
+router.use('/rentals', require('./rentals.routes'));
+
 
 module.exports = router;
