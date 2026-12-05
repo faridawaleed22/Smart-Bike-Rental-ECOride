@@ -289,6 +289,27 @@ async function updateBikeStatus(bikeId, status, db = pool) {
       );
     }
 
+    // Safety rule: unresolved Damage or Maintenance issues keep a bike unavailable.
+    if (status === 'available') {
+      const safetyIssueResult = await client.query(
+        `SELECT EXISTS (
+           SELECT 1
+           FROM issues
+           WHERE bikeid = $1
+             AND issuetype IN ('Damage', 'Maintenance')
+             AND status IN ('open', 'in_progress')
+         ) AS has_unresolved_safety_issue`,
+        [validBikeId]
+      );
+
+      if (safetyIssueResult.rows[0].has_unresolved_safety_issue) {
+        throw createHttpError(
+          409,
+          'Cannot mark a bike as available while it has an unresolved Damage or Maintenance issue'
+        );
+      }
+    }
+
     const { rows } = await client.query(
       `UPDATE bikes
        SET status = $1,
