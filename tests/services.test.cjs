@@ -8,7 +8,7 @@ function load(name) {
   const module = { exports: {} };
   const file = path.join(__dirname, '../src/services', name + '.service.js');
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
-    module, require: name => name === '../config/db' ? {} : v
+    module, require: name => name === '../config/db' ? {} : name === './reportsBike.integration' ? require('../src/services/reportsBike.integration') : v
   }, { filename: file });
   return module.exports.createService;
 }
@@ -162,3 +162,34 @@ for (const issueType of ['Damage', 'Maintenance', 'Payment', 'Technical']) {
     assert.equal(calls, ['Damage', 'Maintenance'].includes(issueType) ? 1 : 0);
   });
 }
+const { createHooks } = require('../src/services/reportsBike.integration');
+for (const [label, unsafe, active, current, expected] of [
+  ['idle unsafe bike', true, false, 'available', 'maintenance'],
+  ['unsafe active rental remains returnable', true, true, 'rented', 'rented'],
+  ['existing out-of-service restriction retained', true, false, 'out_of_service', 'out_of_service'],
+  ['last safety issue resolved does not auto-restore', false, false, 'maintenance', null],
+  ['another unresolved issue prevents restoration', true, false, 'maintenance', 'maintenance']
+]) {
+  test(label, async () => {
+    const calls = [];
+    const client = { async query(sql) {
+      if (sql.includes(' AS unsafe')) return { rows: [{ unsafe }] };
+      if (sql.includes(' AS active')) return { rows: [{ active }] };
+      if (sql.startsWith('SELECT status')) return { rows: [{ status: current }] };
+      throw new Error('Unexpected query: ' + sql);
+    } };
+    const hooks = createHooks(() => ({ async updateBikeStatus(...args) { calls.push(args); } }));
+    await hooks.onReview(client, { report: { bikeid: 2, status: 'resolved' } });
+    assert.equal(calls.length, expected === null ? 0 : 1);
+    if (expected !== null) {
+      assert.equal(calls[0][0], 2); assert.equal(calls[0][1], expected); assert.equal(calls[0][2], client);
+    }
+  });
+}
+test('adapter propagates bike-service failure to report transaction', async () => {
+  const client = { async query(sql) {
+    return { rows: [sql.includes(' AS unsafe') ? { unsafe: true } : sql.includes(' AS active') ? { active: false } : { status: 'available' }] };
+  } };
+  const hooks = createHooks(() => ({ async updateBikeStatus() { throw new Error('bike update failed'); } }));
+  await assert.rejects(hooks.onReport(client, { report: { bikeid: 2 } }), /bike update failed/);
+});

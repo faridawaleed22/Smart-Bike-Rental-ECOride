@@ -95,4 +95,6 @@ function createService(database) {
   }
   return { create, list, getOne, updateStatus, configureBikeStatus, getAdminStats };
 }
-module.exports = { ...createService(pool), createService, isDamageReportType: value => safetyTypes.includes(value) };
+const service = createService(pool);
+service.configureBikeStatus(require('./reportsBike.integration').createHooks());
+module.exports = { ...service, createService, isDamageReportType: value => safetyTypes.includes(value) };
