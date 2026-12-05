@@ -272,3 +272,7 @@ ON notifications(riderID);
 
 CREATE INDEX idx_notifications_rental
 ON notifications(rentalID);
+-- Prevent duplicate completed or pending payments
+CREATE UNIQUE INDEX idx_payments_unique_active
+ON payments(rentalID)
+WHERE paymentStatus IN ('Completed', 'Pending');
