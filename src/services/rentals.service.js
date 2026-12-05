@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const pricingService = require('./pricing.service');
 
 function createHttpError(status, message) {
     const error = new Error(message);
@@ -6,32 +7,52 @@ function createHttpError(status, message) {
     return error;
 }
 
+// End an active rental
 async function endRental(rentalID, riderID, endStationID) {
     const client = await pool.connect();
 
+    let transactionStarted = false;
+
     try {
         await client.query('BEGIN');
+        transactionStarted = true;
 
-        // Check if the rental exists and belongs to the rider
+        // 1. Find the active rental belonging to the rider
         const rentalResult = await client.query(
             `SELECT *
              FROM rentals
-             WHERE rentalID = $1 AND riderID = $2
+             WHERE rentalID = $1
+               AND riderID = $2
+               AND status = 'active'
+               AND endTime IS NULL
              FOR UPDATE`,
             [rentalID, riderID]
         );
 
         if (rentalResult.rows.length === 0) {
-            throw createHttpError(404, 'Rental not found');
+            throw createHttpError(404, 'Active rental not found');
         }
 
         const rental = rentalResult.rows[0];
 
-        if (rental.status !== 'active') {
-            throw createHttpError(400, 'Rental is not active');
+        // 2. Lock the bike row
+        const bikeResult = await client.query(
+            `SELECT bikeID, status, lock_state
+             FROM bikes
+             WHERE bikeID = $1
+             FOR UPDATE`,
+            [rental.bikeid]
+        );
+
+        if (bikeResult.rows.length === 0) {
+            throw createHttpError(404, 'Bike not found');
         }
 
-        // Check if the ending station exists
+        if (bikeResult.rows[0].status !== 'rented') {
+            throw createHttpError(400, 'Bike is not currently rented');
+        }
+
+        // 3. Check if the ending station exists
         const stationResult = await client.query(
             `SELECT stationID
              FROM stations
@@ -43,61 +64,115 @@ async function endRental(rentalID, riderID, endStationID) {
             throw createHttpError(404, 'Ending station not found');
         }
 
-        // Get the pricing plan
-        const pricingResult = await client.query(
-            `SELECT price
-             FROM pricing_plans
-             WHERE pricingID = $1`,
-            [rental.pricingid]
+        // 4. Find an available dock at the ending station
+        const dockResult = await client.query(
+            `SELECT dockID
+             FROM docks
+             WHERE stationID = $1
+               AND status = 'available'
+               AND bikeID IS NULL
+             LIMIT 1
+             FOR UPDATE`,
+            [endStationID]
         );
 
-        if (pricingResult.rows.length === 0) {
-            throw createHttpError(404, 'Pricing plan not found');
+        if (dockResult.rows.length === 0) {
+            throw createHttpError(
+                400,
+                'No available dock at the ending station'
+            );
         }
 
-        // Calculate duration in minutes
+        const dockID = dockResult.rows[0].dockid;
+
+        // 5. Calculate end time and duration in whole minutes
         const durationResult = await client.query(
-            `SELECT CEIL(
-                EXTRACT(EPOCH FROM (NOW() - $1)) / 60
-             ) AS duration`,
+            `SELECT
+                NOW() AS endtime,
+                CEIL(
+                    EXTRACT(EPOCH FROM (NOW() - $1)) / 60
+                )::INTEGER AS duration`,
             [rental.starttime]
         );
 
+        const endTime = durationResult.rows[0].endtime;
         const usageDuration = Number(durationResult.rows[0].duration);
 
-        // Assumption: price is charged per minute
-        const pricePerMinute = Number(pricingResult.rows[0].price);
-        const totalCost = Number(
-            (usageDuration * pricePerMinute).toFixed(2)
+        // 6. Calculate cost using Marly's Pricing Service
+        const totalCost = await pricingService.calculateCost(
+            Number(rental.pricingid),
+            usageDuration,
+            client
         );
 
-        // Complete the rental
-        const updateResult = await client.query(
+        // 7. Update rental information
+        const updateRentalResult = await client.query(
             `UPDATE rentals
-             SET endTime = NOW(),
-                 endStationID = $1,
-                 usageDuration = $2,
-                 totalCost = $3,
+             SET endTime = $1,
+                 endStationID = $2,
+                 usageDuration = $3,
+                 totalCost = $4,
                  status = 'completed'
-             WHERE rentalID = $4
+             WHERE rentalID = $5
              RETURNING *`,
-            [endStationID, usageDuration, totalCost, rentalID]
+            [
+                endTime,
+                endStationID,
+                usageDuration,
+                totalCost,
+                rentalID
+            ]
         );
 
-        // Make the bike available again
-        await client.query(
+        // 8. Lock the bike and make it available
+        // The hardware reads this state through GET /lock-status
+        const updateBikeResult = await client.query(
             `UPDATE bikes
-             SET status = 'available'
-             WHERE bikeID = $1`,
+             SET status = 'available',
+                 lock_state = 'LOCKED'
+             WHERE bikeID = $1
+             RETURNING bikeID`,
             [rental.bikeid]
         );
 
-        await client.query('COMMIT');
+        if (updateBikeResult.rowCount === 0) {
+            throw createHttpError(500, 'Failed to update bike status');
+        }
 
-        return updateResult.rows[0];
+        // 9. Assign the bike to the ending dock
+        const updateDockResult = await client.query(
+            `UPDATE docks
+             SET bikeID = $1,
+                 status = 'occupied'
+             WHERE dockID = $2
+               AND status = 'available'
+               AND bikeID IS NULL
+             RETURNING dockID`,
+            [rental.bikeid, dockID]
+        );
+
+        if (updateDockResult.rowCount === 0) {
+            throw createHttpError(409, 'Dock is no longer available');
+        }
+
+        // 10. Commit all database changes
+        await client.query('COMMIT');
+        transactionStarted = false;
+
+        return updateRentalResult.rows[0];
 
     } catch (error) {
-        await client.query('ROLLBACK');
+
+        // Safely rollback if transaction started
+        if (transactionStarted) {
+            try {
+                await client.query('ROLLBACK');
+            } catch (rollbackError) {
+                console.error('Rental rollback failed:', rollbackError);
+                error.rollbackError = rollbackError;
+            }
+        }
+
         throw error;
 
     } finally {
@@ -105,6 +180,7 @@ async function endRental(rentalID, riderID, endStationID) {
     }
 }
 
+// Get rental history for a rider
 async function getRentalHistory(riderID) {
     const result = await pool.query(
         `SELECT

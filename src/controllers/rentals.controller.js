@@ -13,7 +13,10 @@ async function endRental(req, res, next) {
             });
         }
 
-        if (!Number.isInteger(Number(endStationID)) || Number(endStationID) <= 0) {
+        if (
+            !Number.isInteger(Number(endStationID)) ||
+            Number(endStationID) <= 0
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Valid endStationID is required'
