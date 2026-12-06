@@ -2,7 +2,7 @@ name: Node.js tests
 
 on:
   push:
-    branches: [main, fix/milestone3-submission-readiness]
+    branches: [main, fix/milestone3-post-merge-review]
   pull_request:
     branches: [main]
 
