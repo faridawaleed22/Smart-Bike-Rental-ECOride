@@ -1,7 +1,7 @@
 const pool = require('../config/db');
 const v = require('./reportPenalty.validation');
 const types = ['Damage', 'Maintenance', 'Payment', 'Technical'];
-const safetyTypes = ['Damage', 'Maintenance'];
+const isSafetyType = value => typeof value === 'string' && /damage|maintenance/i.test(value);
 const columns = 'issueid, riderid, bikeid, rentalid, handledbyadminid, issuetype, description, status';
 const states = ['open', 'in_progress', 'resolved'];
 
@@ -26,7 +26,7 @@ function createService(database) {
     const rentalID = v.id(input.rentalID, 'rentalID');
     if (!types.includes(input.issueType)) throw v.error(400, `issueType must be one of: ${types.join(', ')}`);
     const description = v.text(input.description, 'description', 4000);
-    const handlers = safetyTypes.includes(input.issueType) ? requireIntegration() : null;
+    const handlers = isSafetyType(input.issueType) ? requireIntegration() : null;
     return v.transaction(database, async client => {
       const bike = await client.query('SELECT bikeid, status FROM bikes WHERE bikeid=$1 FOR UPDATE', [bikeID]);
       if (!bike.rows[0]) throw v.error(404, 'Bike not found');
@@ -70,15 +70,15 @@ function createService(database) {
     v.body(input, ['status']);
     if (!states.includes(input.status)) throw v.error(400, 'Invalid report status');
     return v.transaction(database, async client => {
-      const lookup = await client.query('SELECT bikeid FROM issues WHERE issueid=$1 AND issuetype=ANY($2::text[])', [issueID, types]);
+      const lookup = await client.query('SELECT bikeid FROM issues WHERE issueid=$1', [issueID]);
       if (!lookup.rows[0]) throw v.error(404, 'Report not found');
       const bikeID = lookup.rows[0].bikeid;
       // Always lock bike before issue: consistent with report creation.
       const bike = await client.query('SELECT bikeid FROM bikes WHERE bikeid=$1 FOR UPDATE', [bikeID]);
       if (!bike.rows[0]) throw v.error(404, 'Bike not found');
       const original = await client.query(`SELECT ${columns} FROM issues WHERE issueid=$1 AND bikeid=$2 FOR UPDATE`, [issueID, bikeID]);
-      if (!original.rows[0] || !types.includes(original.rows[0].issuetype)) throw v.error(409, 'Report changed; reload it');
-      const handlers = safetyTypes.includes(original.rows[0].issuetype) ? requireIntegration() : null;
+      if (!original.rows[0]) throw v.error(409, 'Report changed; reload it');
+      const handlers = isSafetyType(original.rows[0].issuetype) ? requireIntegration() : null;
       const { rows } = await client.query(`UPDATE issues SET status=$1,handledbyadminid=$2 WHERE issueid=$3 RETURNING ${columns}`, [input.status, admin.id, issueID]);
       if (handlers) await handlers.onReview(client, { report: rows[0], previousStatus: original.rows[0].status, actor: admin });
       return rows[0];
@@ -97,4 +97,4 @@ function createService(database) {
 }
 const service = createService(pool);
 service.configureBikeStatus(require('./reportsBike.integration').createHooks());
-module.exports = { ...service, createService, isDamageReportType: value => safetyTypes.includes(value) };
+module.exports = { ...service, createService, isDamageReportType: isSafetyType };

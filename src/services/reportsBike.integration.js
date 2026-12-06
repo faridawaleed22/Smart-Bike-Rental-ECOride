@@ -4,7 +4,7 @@ function createHooks(getBikeService = () => require('./bikes.service')) {
     // The caller holds the bike row lock and owns the transaction.
     const safety = await client.query(
       `SELECT EXISTS (SELECT 1 FROM issues WHERE bikeid=$1
-       AND issuetype IN ('Damage','Maintenance')
+       AND (LOWER(TRIM(issuetype)) LIKE '%damage%' OR LOWER(TRIM(issuetype)) LIKE '%maintenance%')
        AND status IN ('open','in_progress')) AS unsafe`, [report.bikeid]
     );
     // Resolution never restores availability automatically.

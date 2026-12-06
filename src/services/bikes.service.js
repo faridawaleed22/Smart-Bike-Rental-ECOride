@@ -1,6 +1,7 @@
 
 const pool = require('../config/db');
 const crypto = require('crypto');
+const penaltiesService = require('./penalties.service');
 
 const validStatuses = [
   'available',
@@ -32,6 +33,17 @@ function validatePositiveId(value, fieldName) {
   }
 
   return number;
+}
+
+// Caller holds the bike lock before checking or changing availability.
+async function hasUnresolvedSafetyIssues(bikeId, db = pool) {
+  const result = await db.query(`SELECT EXISTS (
+    SELECT 1 FROM issues WHERE bikeid=$1
+      AND (LOWER(TRIM(issuetype)) LIKE '%damage%'
+        OR LOWER(TRIM(issuetype)) LIKE '%maintenance%')
+      AND status IN ('open','in_progress')
+  ) AS unsafe`, [bikeId]);
+  return result.rows[0].unsafe;
 }
 
 /**
@@ -118,6 +130,11 @@ async function unlockBikeAndStartRental(
 
     if (bike.status !== 'available') {
       throw createHttpError(409, `Bike is currently ${bike.status}`);
+    }
+
+    await penaltiesService.assertCanStartRental(validRiderId, client);
+    if (await hasUnresolvedSafetyIssues(validBikeId, client)) {
+      throw createHttpError(409, 'Bike has unresolved safety issues');
     }
 
     const activeRentalRes = await client.query(
@@ -329,27 +346,8 @@ async function updateBikeStatus(bikeId, status, db = pool) {
       );
     }
 
-    if (status === 'available') {
-      const issueResult = await client.query(
-        `SELECT EXISTS (
-           SELECT 1
-           FROM issues
-           WHERE bikeid = $1
-             AND (
-               LOWER(TRIM(issuetype)) LIKE '%damage%'
-               OR LOWER(TRIM(issuetype)) LIKE '%maintenance%'
-             )
-             AND status IN ('open', 'in_progress')
-         ) AS has_unresolved_safety_issues`,
-        [validBikeId]
-      );
-
-      if (issueResult.rows[0].has_unresolved_safety_issues) {
-        throw createHttpError(
-          409,
-          'Cannot make this bike available while unresolved Damage or Maintenance issues exist'
-        );
-      }
+    if (status === 'available' && await hasUnresolvedSafetyIssues(validBikeId, client)) {
+      throw createHttpError(409, 'Cannot make this bike available while unresolved Damage or Maintenance issues exist');
     }
 
     const { rows } = await client.query(
@@ -394,6 +392,7 @@ async function updateBikeStatus(bikeId, status, db = pool) {
 }
 
 module.exports = {
+  hasUnresolvedSafetyIssues,
   createBike,
   unlockBikeAndStartRental,
   getLockStatus,

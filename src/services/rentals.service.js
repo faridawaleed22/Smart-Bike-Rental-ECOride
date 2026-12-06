@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const pricingService = require('./pricing.service');
+const bikeService = require('./bikes.service');
 
 function createHttpError(status, message) {
     const error = new Error(message);
@@ -25,7 +26,7 @@ async function endRental(rentalID, riderID, endStationID) {
                AND riderID = $2
                AND status = 'active'
                AND endTime IS NULL
-             FOR UPDATE`,
+             `,
             [rentalID, riderID]
         );
 
@@ -48,8 +49,15 @@ async function endRental(rentalID, riderID, endStationID) {
             throw createHttpError(404, 'Bike not found');
         }
 
-        if (bikeResult.rows[0].status !== 'rented') {
-            throw createHttpError(400, 'Bike is not currently rented');
+        // Lock bike before rental, matching start/report operations.
+        const lockedRental = await client.query(
+            `SELECT rentalid FROM rentals WHERE rentalid=$1 AND riderid=$2
+             AND bikeid=$3 AND status='active' AND endtime IS NULL FOR UPDATE`,
+            [rentalID, riderID, rental.bikeid]
+        );
+        if (!lockedRental.rows[0]) throw createHttpError(404, 'Active rental not found');
+        if (!['rented', 'maintenance', 'out_of_service'].includes(bikeResult.rows[0].status)) {
+            throw createHttpError(409, 'Bike state does not match an active rental');
         }
 
         // 3. Check if the ending station exists
@@ -124,20 +132,12 @@ async function endRental(rentalID, riderID, endStationID) {
             ]
         );
 
-        // 8. Lock the bike and make it available
-        // The hardware reads this state through GET /lock-status
-        const updateBikeResult = await client.query(
-            `UPDATE bikes
-             SET status = 'available',
-                 lock_state = 'LOCKED'
-             WHERE bikeID = $1
-             RETURNING bikeID`,
-            [rental.bikeid]
-        );
-
-        if (updateBikeResult.rowCount === 0) {
-            throw createHttpError(500, 'Failed to update bike status');
-        }
+        // Safety restrictions survive return; returning is allowed for restricted riders.
+        const previousStatus = bikeResult.rows[0].status;
+        const unsafe = await bikeService.hasUnresolvedSafetyIssues(rental.bikeid, client);
+        const nextStatus = previousStatus === 'out_of_service' ? 'out_of_service'
+            : previousStatus === 'maintenance' || unsafe ? 'maintenance' : 'available';
+        await bikeService.updateBikeStatus(rental.bikeid, nextStatus, client);
 
         // 9. Assign the bike to the ending dock
         const updateDockResult = await client.query(
