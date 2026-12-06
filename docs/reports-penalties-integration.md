@@ -41,9 +41,9 @@ Coverage: migration execution and constraint; route authentication and authoriza
 
 ## Migration rollout is a separate operation
 
-schema/04_rider_account_status.sql is already committed. This installer does not execute it. Apply it once before deploying the new rental-start check, which requires the column. Fresh installations use 01_create_tables.sql followed by 04_rider_account_status.sql (then seed data as appropriate).
+schema/04_rider_account_status.sql is already committed. This installer does not execute it. Apply it before deploying the new rental-start check, which requires the column. The migration is now repeatable: it adds the column only when absent and adds the check constraint only when absent. Fresh installations use 01_create_tables.sql (which includes the column and constraint), then 02_seed_data.sql; 04_rider_account_status.sql is retained as a compatibility migration and safely becomes a no-op for that part.
 
-Existing public data includes a historical 'Temporary Suspension (7 Days)' row. Its current validity cannot be inferred from free-text alone. The team must identify existing restricted riders and apply reviewed account statuses in the same controlled rollout; defaulting all existing riders to active without that review is not sufficient. Do not invent expiry dates or auto-convert fines into suspensions. The migration must not be run twice unchanged.
+Existing public data includes a historical 'Temporary Suspension (7 Days)' row. Its current validity cannot be inferred from free-text alone. The team must identify existing restricted riders and apply reviewed account statuses in the same controlled rollout; defaulting all existing riders to active without that review is not sufficient. Do not invent expiry dates or auto-convert fines into suspensions. Do not infer expiry dates or automatically convert fines into suspensions.
 
 ## Review and merge
 
