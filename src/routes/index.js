@@ -35,4 +35,8 @@ router.use('/stations', require('./stations'));
 router.use('/notifications', require('./notifications.routes'));
 router.use('/rentals', require('./rentals.routes'));
 
+router.use('/reports', require('./reports.routes'));
+router.use('/penalties', require('./penalties.routes'));
+router.use('/issues', require('./issues.routes'));
+
 module.exports = router;

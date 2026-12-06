@@ -1,6 +1,7 @@
 
 const pool = require('../config/db');
 const crypto = require('crypto');
+const penaltiesService = require('./penalties.service');
 
 const validStatuses = [
   'available',
@@ -34,6 +35,60 @@ function validatePositiveId(value, fieldName) {
   return number;
 }
 
+// Caller holds the bike lock before checking or changing availability.
+async function hasUnresolvedSafetyIssues(bikeId, db = pool) {
+  const result = await db.query(`SELECT EXISTS (
+    SELECT 1 FROM issues WHERE bikeid=$1
+      AND (LOWER(TRIM(issuetype)) LIKE '%damage%'
+        OR LOWER(TRIM(issuetype)) LIKE '%maintenance%')
+      AND status IN ('open','in_progress')
+  ) AS unsafe`, [bikeId]);
+  return result.rows[0].unsafe;
+}
+
+/**
+ * Generate a unique QR payload and create a bike.
+ * POST /api/bikes
+ */
+async function createBike(data = {}) {
+  const companyId = validatePositiveId(
+    data.companyid ?? data.companyId,
+    'company ID'
+  );
+
+  // Retry in the extremely unlikely event of a QR collision.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const qrCode = `ECO-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+
+    try {
+      const { rows } = await pool.query(
+        `INSERT INTO bikes (companyid, qrcode, status, lock_state)
+         VALUES ($1, $2, 'available', 'LOCKED')
+         RETURNING bikeid, companyid, qrcode, status, lock_state`,
+        [companyId, qrCode]
+      );
+
+      return rows[0];
+    } catch (err) {
+      if (err.code === '23505' && attempt < 4) {
+        continue;
+      }
+
+      if (err.code === '23503') {
+        throw createHttpError(400, 'Company does not exist');
+      }
+
+      throw err;
+    }
+  }
+
+  throw createHttpError(500, 'Could not generate a unique bike QR code');
+}
+
+/**
+ * Unlock bike and start a new rental.
+ * POST /api/bikes/:id/unlock
+ */
 /**
  * Generate a unique QR payload and create a bike.
  * POST /api/bikes
@@ -118,6 +173,11 @@ async function unlockBikeAndStartRental(
 
     if (bike.status !== 'available') {
       throw createHttpError(409, `Bike is currently ${bike.status}`);
+    }
+
+    await penaltiesService.assertCanStartRental(validRiderId, client);
+    if (await hasUnresolvedSafetyIssues(validBikeId, client)) {
+      throw createHttpError(409, 'Bike has unresolved safety issues');
     }
 
     const activeRentalRes = await client.query(
@@ -329,6 +389,8 @@ async function updateBikeStatus(bikeId, status, db = pool) {
       );
     }
 
+    if (status === 'available' && await hasUnresolvedSafetyIssues(validBikeId, client)) {
+      throw createHttpError(409, 'Cannot make this bike available while unresolved Damage or Maintenance issues exist');
     if (status === 'available') {
       const issueResult = await client.query(
         `SELECT EXISTS (
@@ -394,6 +456,7 @@ async function updateBikeStatus(bikeId, status, db = pool) {
 }
 
 module.exports = {
+  hasUnresolvedSafetyIssues,
   createBike,
   unlockBikeAndStartRental,
   getLockStatus,
