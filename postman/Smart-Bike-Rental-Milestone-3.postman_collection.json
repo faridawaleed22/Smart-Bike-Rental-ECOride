@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Smart Bike Rental - Milestone 3",
-    "description": "Single consolidated Postman Collection for ECOride Milestone 3. Set collection variables before running. Authentication and user APIs use JWT; bike lock/GPS write APIs use x-device-key. Payment is mock-only. Requests and expected statuses are aligned to src/routes on the milestone readiness branch.",
+    "description": "Single consolidated Postman Collection for ECOride Milestone 3. Set collection variables before running. Authentication and user APIs use JWT; bike lock/GPS write APIs use x-device-key. Payment is mock-only. Requests and expected statuses are aligned to src/routes on the milestone readiness branch. Defaults for bikeId, qrPayload, and endStationId match Farida's current local test data (bike 1 TEST-BIKE-001, station 1); change them if using the clean seed database.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1981,16 +1981,6 @@
     {
       "key": "rentalId",
       "value": "",
-      "type": "string"
-    },
-    {
-      "key": "stationId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "pricingPlan",
-      "value": "hourly",
       "type": "string"
     },
     {
