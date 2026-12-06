@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Smart Bike Rental - Milestone 3",
-    "description": "Single consolidated Postman Collection for ECOride Milestone 3. Set collection variables before running. Authentication and user APIs use JWT; bike lock/GPS write APIs use x-device-key. Payment is mock-only. Requests and expected statuses are aligned to src/routes on the milestone readiness branch.",
+    "description": "Single consolidated Postman Collection for ECOride Milestone 3. Set collection variables before running. Authentication and user APIs use JWT; bike lock/GPS write APIs use x-device-key. Payment is mock-only. Requests and expected statuses are aligned to src/routes on the milestone readiness branch. Defaults for bikeId, qrPayload, and endStationId match Farida's current local test data (bike 1 TEST-BIKE-001, station 1); change them if using the clean seed database.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1091,7 +1091,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"endStationID\": 2\n}",
+              "raw": "{\n  \"endStationID\": \"{{endStationId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1335,7 +1335,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bikeID\": \"{{bikeId}}\",\n  \"rentalID\": \"{{rentalId}}\",\n  \"issueType\": \"Technical\",\n  \"description\": \"Postman integration test payment issue\"\n}",
+              "raw": "{\n  \"bikeID\": \"{{bikeId}}\",\n  \"rentalID\": \"{{rentalId}}\",\n  \"issueType\": \"Technical\",\n  \"description\": \"Postman integration test technical issue\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1965,12 +1965,12 @@
     },
     {
       "key": "bikeId",
-      "value": "2",
+      "value": "1",
       "type": "string"
     },
     {
       "key": "qrPayload",
-      "value": "CC-001",
+      "value": "TEST-BIKE-001",
       "type": "string"
     },
     {
@@ -1981,16 +1981,6 @@
     {
       "key": "rentalId",
       "value": "",
-      "type": "string"
-    },
-    {
-      "key": "stationId",
-      "value": "2",
-      "type": "string"
-    },
-    {
-      "key": "pricingPlan",
-      "value": "hourly",
       "type": "string"
     },
     {
@@ -2015,7 +2005,7 @@
     },
     {
       "key": "adminEmail",
-      "value": "",
+      "value": "omar.khaled@example.com",
       "type": "string"
     },
     {
@@ -2041,6 +2031,11 @@
     {
       "key": "notificationId",
       "value": "",
+      "type": "string"
+    },
+    {
+      "key": "endStationId",
+      "value": "1",
       "type": "string"
     }
   ]
