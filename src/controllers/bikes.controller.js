@@ -58,6 +58,20 @@ async function getLockStatus(req, res, next) {
 }
 
 /**
+ * Read the latest bike GPS location.
+ * GET /api/bikes/:id/location
+ */
+async function getLocation(req, res, next) {
+  try {
+    const bikeId = Number(req.params.id);
+    const result = await bikeService.getBikeLocation(bikeId);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * Update bike GPS location.
  * POST /api/bikes/:id/location
  */
@@ -102,6 +116,7 @@ module.exports = {
   createBike,
   unlockBike,
   getLockStatus,
+  getLocation,
   updateLocation,
   updateBikeStatus
 };
