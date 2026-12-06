@@ -19,6 +19,6 @@ BEGIN
             CHECK (account_status IN ('active', 'suspended', 'blocked'));
     END IF;
 END;
-$;
+$$;
 
 COMMIT;
