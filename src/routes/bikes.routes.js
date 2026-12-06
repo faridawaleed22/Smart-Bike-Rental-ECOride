@@ -33,5 +33,6 @@ router.patch(
 // Hardware device endpoints protected by x-device-key.
 router.get('/:id/lock-status', deviceAuth, bikeController.getLockStatus);
 router.post('/:id/location', deviceAuth, bikeController.updateLocation);
+router.get('/:id/location', authenticate, bikeController.getLocation);
 
 module.exports = router;
