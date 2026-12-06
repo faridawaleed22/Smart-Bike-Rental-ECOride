@@ -7,8 +7,26 @@ on:
     branches: [main]
 
 jobs:
-  unit:
+  test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ecoride_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ecoride_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/ecoride_ci
+      NODE_ENV: test
+      PAYMENT_MODE: mock
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,3 +39,5 @@ jobs:
         run: npm ci
       - name: Run service tests
         run: npm test
+      - name: Run PostgreSQL and HTTP integration tests
+        run: npm run test:integration
