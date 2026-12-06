@@ -94,11 +94,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.expect(json.token).to.be.a(\"string\").and.not.empty;",
-                  "pm.expect(json.user.role).to.eql(\"rider\");",
-                  "pm.collectionVariables.set(\"riderToken\", json.token);"
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Login returns rider token\", () => {",
+                  "  pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.user.role).to.eql(\"rider\");",
+                  "});",
+                  "if (data.token && data.user?.role === \"rider\") pm.collectionVariables.set(\"riderToken\", data.token);"
                 ]
               }
             }
@@ -146,11 +148,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.expect(json.token).to.be.a(\"string\").and.not.empty;",
-                  "pm.expect(json.user.role).to.eql(\"admin\");",
-                  "pm.collectionVariables.set(\"adminToken\", json.token);"
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Login returns admin token\", () => {",
+                  "  pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.user.role).to.eql(\"admin\");",
+                  "});",
+                  "if (data.token && data.user?.role === \"admin\") pm.collectionVariables.set(\"adminToken\", data.token);"
                 ]
               }
             }
@@ -1306,7 +1310,7 @@
       "name": "07 - Issues & Penalties",
       "item": [
         {
-          "name": "Create issue - payment",
+          "name": "Create technical issue",
           "request": {
             "method": "POST",
             "header": [
@@ -1331,7 +1335,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bikeID\": \"{{bikeId}}\",\n  \"rentalID\": \"{{rentalId}}\",\n  \"issueType\": \"Payment\",\n  \"description\": \"Postman integration test payment issue\"\n}",
+              "raw": "{\n  \"bikeID\": \"{{bikeId}}\",\n  \"rentalID\": \"{{rentalId}}\",\n  \"issueType\": \"Technical\",\n  \"description\": \"Postman integration test payment issue\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1346,7 +1350,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "const json=pm.response.json(); const data=json.data || json; if (data.issueid) pm.collectionVariables.set(\"issueId\",String(data.issueid));"
+                  "const json = pm.response.json();",
+                  "pm.expect(json.success).to.eql(true);",
+                  "pm.expect(json.data.issueid).to.exist;",
+                  "pm.collectionVariables.set(\"issueId\", String(json.data.issueid));"
                 ]
               }
             }
@@ -1633,7 +1640,7 @@
           ]
         },
         {
-          "name": "Get notification by test ID - update notificationId to your own",
+          "name": "Get notification by ID (set notificationId)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1653,11 +1660,20 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('notificationId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -1728,6 +1744,15 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('adminToken')) pm.execution.skipRequest();"
+                ]
+              }
+            },
             {
               "listen": "prerequest",
               "script": {
