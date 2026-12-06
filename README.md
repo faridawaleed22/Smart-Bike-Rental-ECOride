@@ -1,6 +1,6 @@
 # Smart Bike Rental App - ECOride
 
-Software Engineering - GIU Cairo - Milestone 2
+Software Engineering - GIU Cairo - Milestones 2 & 3
 
 ## Team
 
@@ -71,7 +71,7 @@ Never commit `.env`, real database credentials, JWTs, or device keys. `.env.exam
 
 - Unit/service tests: `npm test`.
 - PostgreSQL + HTTP integration tests: `npm run test:integration`. This creates a uniquely named temporary schema and removes it afterward. The configured database user needs permission to create schemas. It does not run destructive operations against `public`.
-- Postman collection: import `postman/Smart-Bike-Rental-Milestone-3.postman_collection.json`. Set the collection variables for your local test database, rider/admin login, bike QR, and device key before running. Use Collection Runner after valid test data is prepared. Share a Postman workspace link separately; no live share link is embedded in this repository yet.
+- Postman collection: import `postman/Smart-Bike-Rental-Milestone-3.postman_collection.json` (Postman Collection v2.1). Set the collection variables for your local database, rider/admin login, bike QR, and device key before running. Run the whole collection in Collection Runner and verify every request. Share the Postman workspace using Share → Via link, then add the team-approved link here before submission.
 
 ### API endpoint → user-story traceability
 
