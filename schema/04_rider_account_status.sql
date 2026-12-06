@@ -18,7 +18,7 @@ BEGIN
             ADD CONSTRAINT chk_riders_account_status
             CHECK (account_status IN ('active', 'suspended', 'blocked'));
     END IF;
-END
-$$;
+END;
+$;
 
 COMMIT;
