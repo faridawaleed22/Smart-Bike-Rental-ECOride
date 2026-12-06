@@ -92,6 +92,14 @@ The story references below follow the entity-to-story traceability retained from
 | Notifications | `GET /api/notifications`, `GET /api/notifications/:id` | US-019 |
 | Admin | `GET /api/admin/stats` (admin) | US-021, US-022, US-023, US-024, US-025, US-026, US-027 |
 
+### GitHub Copilot review evidence
+
+The Copilot-assisted middleware explanation screenshot and the team screenshots currently committed in `docs/copilot/` are supporting evidence. Each team member must commit their own Copilot session screenshot as requested in the milestone brief; confirm the file attributable to each contributor before submission.
+
+### Pull-request and contributor history
+
+Use the repository's Pull Requests tab to verify that each of the ten team members has contributed backend code through commits and reviewed/merged pull requests. Do not treat a file being present on `main` as proof that every member has a reviewed contribution.
+
 ### Milestone 2 database deliverables
 
 Editable diagram: [erd.drawio](docs/erd.drawio) · [ERD preview](docs/erd.png). SQL scripts and their execution order are documented in [schema/README.md](schema/README.md).
