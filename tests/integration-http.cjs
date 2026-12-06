@@ -40,6 +40,7 @@ async function main() {
   // All production modules imported below receive the isolated pool.
   require.cache[require.resolve('../src/config/db')].exports = database;
   process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  process.env.DEVICE_KEY = 'ecoride-integration-device-key';
   const token = (id, role) => jwt.sign({ sub:id, role }, process.env.JWT_SECRET, { expiresIn:'10m' });
   const rider = token(1,'rider'), other = token(2,'rider'), admin = token(1,'admin');
   // Expected HTTP rejections are asserted below; keep terminal output readable.
@@ -60,10 +61,21 @@ async function main() {
   const end = (id, auth=rider, expected=200) => request('POST',`/rentals/${id}/end`,auth,{endStationID:1},expected);
   const review = (id,status='resolved')=>request('PATCH',`/reports/${id}/status`,admin,{status},200);
   const restrict = action=>request('POST','/penalties',admin,{riderID:1,accountAction:action,reason:'Integration test admin review'},201);
-  for(const endpoint of ['/reports','/penalties','/issues']) await request('GET',endpoint,null,null,401);
+  for(const endpoint of ['/reports','/penalties','/issues','/admin/stats']) await request('GET',endpoint,null,null,401);
+  await request('GET','/admin/stats',rider,null,403);
+  await request('GET','/admin/stats',admin,null,200);
   await request('POST','/penalties',rider,{riderID:2,accountAction:'block',reason:'not allowed'},403);
   await request('POST','/reports',admin,{bikeID:1,rentalID:1,issueType:'Damage',description:'test'},403);
-  pass('Shared routes mounted and unauthorized requests rejected');
+  const noDeviceKey = await fetch(base+'/bikes/1/lock-status');
+  assert.equal(noDeviceKey.status,401);
+  const withDeviceKey = await fetch(base+'/bikes/1/lock-status',{headers:{'x-device-key':process.env.DEVICE_KEY}});
+  assert.equal(withDeviceKey.status,200);
+  const locationWrite = await fetch(base+'/bikes/1/location',{method:'POST',headers:{'Content-Type':'application/json','x-device-key':process.env.DEVICE_KEY},body:JSON.stringify({lat:30.0262,lng:31.7195})});
+  assert.equal(locationWrite.status,200);
+  await request('GET','/bikes/1/location',rider,null,200);
+  const badLocation = await fetch(base+'/bikes/1/location',{method:'POST',headers:{'Content-Type':'application/json','x-device-key':process.env.DEVICE_KEY},body:JSON.stringify({lat:120,lng:31})});
+  assert.equal(badLocation.status,400);
+  pass('Admin stats and device-authenticated lock/GPS endpoints work with correct access controls');
   const rental = (await start(1)).rental;
   await request('POST','/reports',rider,{bikeID:2,rentalID:rental.rentalid,issueType:'Damage',description:'wrong bike'},400);
   const payload={bikeID:1,rentalID:rental.rentalid,issueType:'Damage',description:'Unsafe brakes'};

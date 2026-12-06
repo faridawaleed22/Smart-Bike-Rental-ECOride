@@ -8,7 +8,10 @@ CREATE TABLE riders (
     password            VARCHAR(255) NOT NULL,
     phonenumber         VARCHAR(11)  NOT NULL UNIQUE
                         CHECK (phonenumber ~ '^[0-9]{11}$'),
-    VerificationStatus  BOOLEAN      NOT NULL DEFAULT FALSE
+    VerificationStatus  BOOLEAN      NOT NULL DEFAULT FALSE,
+    account_status      VARCHAR(20)  NOT NULL DEFAULT 'active',
+    CONSTRAINT chk_riders_account_status
+        CHECK (account_status IN ('active', 'suspended', 'blocked'))
 );
 
 CREATE TABLE admins (

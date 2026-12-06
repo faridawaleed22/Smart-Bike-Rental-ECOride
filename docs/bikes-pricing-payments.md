@@ -100,6 +100,7 @@ Review screenshots are available in docs/copilot.
   finalized rental cost using the agreed pricing rules.
 - Shared JWT and error-handling improvements require
   team coordination.
-- Tests were performed manually using Postman,
-  Node.js and pgAdmin.
-- Automated testing remains a recommended improvement.
+- Automated service tests run with `npm test`.
+- PostgreSQL/HTTP integration tests run with `npm run test:integration`; they create and remove a unique temporary schema.
+- Manual Postman/pgAdmin verification is still required on the team's own configured database and Collection Runner.
+- Physical lock hardware and real payment processing are outside the mock backend tests.
