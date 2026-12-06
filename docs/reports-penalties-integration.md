@@ -48,3 +48,8 @@ Existing public data includes a historical 'Temporary Suspension (7 Days)' row. 
 ## Review and merge
 
 The six changed production files are shared router, bikes service, rentals service, issues service, reports service, and reports adapter. Review these changes with Khalid/Hager as requested. Keep the PR open until the local test output and migration rollout plan have been reviewed. Do not replace the rest of the project, reset main, or commit credentials.
+
+
+## Postman test collection
+
+[Postman Collection JSON](../postman/Smart-Bike-Rental-Milestone-3.postman_collection.json)
