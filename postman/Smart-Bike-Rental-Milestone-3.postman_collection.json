@@ -1633,7 +1633,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "const rows = data.data || [];",
+                  "if (rows.length > 0) {",
+                  "  pm.collectionVariables.set(\"notificationId\", String(rows[0].notificationid));",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"notificationId\", \"\");",
+                  "}"
                 ]
               }
             }
@@ -2033,7 +2040,7 @@
     },
     {
       "key": "notificationId",
-      "value": "999999",
+      "value": "",
       "type": "string"
     }
   ]
