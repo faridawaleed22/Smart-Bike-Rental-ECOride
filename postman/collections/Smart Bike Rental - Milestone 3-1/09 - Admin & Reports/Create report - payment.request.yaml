@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/reports"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bikeID": "{{bikeId}}",
+      "rentalID": "{{rentalId}}",
+      "issueType": "Payment",
+      "description": "Postman milestone test report"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const json=pm.response.json(); const data=json.data || json; if(data.issueid) pm.collectionVariables.set("reportId",String(data.issueid));
+    language: text/javascript
+order: 3000

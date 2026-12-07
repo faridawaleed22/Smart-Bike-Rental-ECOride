@@ -1,0 +1,26 @@
+$kind: http-request
+url: http://localhost:3000/api/auth/login
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{registerEmail}}",
+      "password": "{{testPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Login returns rider token", () => {
+        pm.expect(data.token).to.be.a("string").and.not.empty;
+        pm.expect(data.user.role).to.eql("rider");
+      });
+      if (data.token && data.user?.role === "rider") pm.collectionVariables.set("riderToken", data.token);
+    language: text/javascript
+order: 2000

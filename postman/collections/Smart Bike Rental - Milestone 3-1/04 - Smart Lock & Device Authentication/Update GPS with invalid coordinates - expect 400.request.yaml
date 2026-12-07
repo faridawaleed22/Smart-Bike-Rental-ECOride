@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/bikes/{{bikeId}}/location"
+method: POST
+headers:
+  Content-Type: application/json
+  x-device-key: "{{deviceKey}}"
+body:
+  type: json
+  content: |-
+    {
+      "lat": 120,
+      "lng": 31
+    }
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('deviceKey')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 400", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 5000

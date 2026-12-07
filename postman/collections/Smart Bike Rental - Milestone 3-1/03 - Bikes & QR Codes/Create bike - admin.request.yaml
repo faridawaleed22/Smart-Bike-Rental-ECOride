@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/bikes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "companyId": 1
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('adminToken')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 4000

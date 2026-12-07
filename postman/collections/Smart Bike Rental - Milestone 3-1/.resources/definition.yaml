@@ -1,0 +1,58 @@
+$kind: collection
+name: Smart Bike Rental - Milestone 3
+description: Single consolidated Postman Collection for ECOride Milestone 3. Set collection variables before running. Authentication and user APIs use JWT; bike lock/GPS write APIs use x-device-key. Payment is mock-only. Requests and expected statuses are aligned to src/routes on the milestone readiness branch. Defaults for bikeId, qrPayload, and endStationId match Farida's current local test data (bike 1 TEST-BIKE-001, station 1); change them if using the clean seed database.
+variables:
+  - key: baseUrl
+    value: ""
+    disabled: false
+  - key: adminToken
+    secret: true
+    disabled: false
+  - key: bikeId
+    value: ""
+    disabled: false
+  - key: qrPayload
+    value: ""
+    disabled: false
+  - key: deviceKey
+    value: ""
+    disabled: false
+  - key: rentalId
+    value: ""
+    disabled: false
+  - key: registerEmail
+    value: ""
+    disabled: false
+  - key: registerPhone
+    value: ""
+    disabled: false
+  - key: registeredRiderId
+    value: ""
+    disabled: false
+  - key: testPassword
+    value: ""
+    disabled: false
+  - key: adminEmail
+    value: ""
+    disabled: false
+  - key: adminPassword
+    value: ""
+    disabled: false
+  - key: issueId
+    value: ""
+    disabled: false
+  - key: reportId
+    value: ""
+    disabled: false
+  - key: penaltyId
+    value: ""
+    disabled: false
+  - key: notificationId
+    value: ""
+    disabled: false
+  - key: endStationId
+    value: ""
+    disabled: false
+  - key: riderToken
+    secret: true
+    disabled: false

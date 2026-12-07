@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/issues"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bikeID": "{{bikeId}}",
+      "rentalID": "{{rentalId}}",
+      "issueType": "Technical",
+      "description": "Postman integration test technical issue"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const json = pm.response.json();
+      pm.expect(json.success).to.eql(true);
+      pm.expect(json.data.issueid).to.exist;
+      pm.collectionVariables.set("issueId", String(json.data.issueid));
+    language: text/javascript
+order: 1000

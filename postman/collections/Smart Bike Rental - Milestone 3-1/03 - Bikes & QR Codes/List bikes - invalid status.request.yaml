@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/bikes?status=not-a-status"
+method: GET
+queryParams:
+  status: not-a-status
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 400", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 3000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/stations"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "stationname": "Forbidden Station",
+      "location": "Cairo",
+      "dockcapacity": 4
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 3000
