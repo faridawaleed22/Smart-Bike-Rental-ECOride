@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Milestone 3 Test Rider",
+      "email": "{{registerEmail}}",
+      "password": "{{testPassword}}",
+      "phoneNumber": "{{registerPhone}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const suffix = String(Math.floor(100000000 + Math.random() * 900000000));
+      pm.collectionVariables.set("registerEmail", "m3." + Date.now() + "@example.test");
+      pm.collectionVariables.set("registerPhone", "01" + suffix);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const json = pm.response.json();
+      pm.expect(json.rider).to.be.an("object");
+      pm.collectionVariables.set("registeredRiderId", String(json.rider.riderid));
+    language: text/javascript
+order: 1000

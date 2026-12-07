@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/bikes/{{bikeId}}/unlock"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "qr_payload": "{{qrPayload}}",
+      "pricing_id": 1
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const json = pm.response.json();
+      pm.expect(json.rental.rentalid).to.exist;
+      pm.collectionVariables.set("rentalId", String(json.rental.rentalid));
+    language: text/javascript
+order: 1000

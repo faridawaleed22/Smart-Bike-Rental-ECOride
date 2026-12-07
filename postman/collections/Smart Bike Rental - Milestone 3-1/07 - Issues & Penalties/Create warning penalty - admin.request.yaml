@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/penalties"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "riderID": "{{registeredRiderId}}",
+      "accountAction": "warning",
+      "reason": "Postman milestone test warning"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('adminToken')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      const json=pm.response.json(); const data=json.data || json; if (data.penaltyid) pm.collectionVariables.set("penaltyId",String(data.penaltyid));
+    language: text/javascript
+order: 5000

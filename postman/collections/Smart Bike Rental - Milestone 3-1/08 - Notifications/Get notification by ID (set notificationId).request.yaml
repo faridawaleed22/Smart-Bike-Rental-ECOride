@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/notifications/{{notificationId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('notificationId')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 2000

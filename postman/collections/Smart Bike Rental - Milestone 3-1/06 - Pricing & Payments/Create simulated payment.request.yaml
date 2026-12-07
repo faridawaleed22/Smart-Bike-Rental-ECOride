@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/payments"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "rentalId": "{{rentalId}}",
+      "simulate": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      pm.expect(pm.response.json().simulated).to.eql(true);
+    language: text/javascript
+order: 3000

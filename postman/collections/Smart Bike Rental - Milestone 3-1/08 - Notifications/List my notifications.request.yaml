@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/notifications"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{riderToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      const rows = data.data || [];
+      if (rows.length > 0) {
+        pm.collectionVariables.set("notificationId", String(rows[0].notificationid));
+      } else {
+        pm.collectionVariables.set("notificationId", "");
+      }
+    language: text/javascript
+order: 1000
