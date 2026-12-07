@@ -71,7 +71,7 @@ Never commit `.env`, real database credentials, JWTs, or device keys. `.env.exam
 
 - Unit/service tests: `npm test`.
 - PostgreSQL + HTTP integration tests: `npm run test:integration`. This creates a uniquely named temporary schema and removes it afterward. The configured database user needs permission to create schemas. It does not run destructive operations against `public`.
-- Postman collection: import `postman/Smart-Bike-Rental-Milestone-3.postman_collection.json` (Postman Collection v2.1). Set the collection variables for your local database, rider/admin login, bike QR, and device key before running. Run the whole collection in Collection Runner and verify every request. Share the Postman workspace using Share → Via link, then add the team-approved link here before submission.
+- Postman collection: import `postman/Smart-Bike-Rental-Milestone-3.postman_collection.json` (Postman Collection v2.1). Set the collection variables for your local database, rider/admin login, bike QR, and device key before running. Run the whole collection in Collection Runner and verify every request. Postman Collection share link :https://faridawaleedamer22-4383754.postman.co/workspace/Farida-Waleed's-Workspace~1aa75de4-e122-4a18-8856-c765680c1ed1/request/60729331-70e464a1-8ebb-4d52-8419-5dcae3e6131b?action=share&creator=60729331
 
 ### API endpoint → user-story traceability
 
